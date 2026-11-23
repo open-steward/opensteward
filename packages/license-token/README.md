@@ -13,9 +13,12 @@ imports supported. Node.js ≥ 22 (tested on 24).
 Licensed under the Elastic License 2.0 (see `LICENSE`). This package is license key
 functionality in the sense of that license.
 
-**Status:** release candidate `1.0.0-rc.1`. Release candidates go to the `next` dist-tag; `1.0.0`
-goes to `latest` once a real production license, signed by the license service's production AWS KMS
-key, has verified with this package.
+```sh
+npm install @opensteward/license-token
+```
+
+**Status:** `1.0.0`, on the `latest` dist-tag. A production license signed by the license service's
+production AWS KMS key verifies with this package.
 
 ## Token format
 

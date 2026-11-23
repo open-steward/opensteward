@@ -1,6 +1,6 @@
 {
   "name": "@opensteward/license-token",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "description": "OpenSteward license token contract: PASETO v4.public (Ed25519) payload schema, feature vocabulary, KMS-ready signing input, token assembly and offline verification.",
   "license": "Elastic-2.0",
   "private": false,
