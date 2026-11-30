@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
-    "@fastify/rate-limit": "^11.2.2",
+    "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^10.1.11",
     "@opensteward/design-system": "workspace:*",
     "@opensteward/destinations": "workspace:*",
@@ -35,8 +35,8 @@
     "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
-    "ioredis": "^6.0.0",
-    "jose": "^6.2.17",
+    "ioredis": "^6.1.0",
+    "jose": "^6.2.18",
     "js-yaml": "^5.5.0",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
