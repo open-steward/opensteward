@@ -569,8 +569,8 @@ importers:
         specifier: ^12.34.0
         version: 12.34.0
       '@databricks/sql':
-        specifier: 3.0.0
-        version: 3.0.0
+        specifier: 3.1.0
+        version: 3.1.0
       '@google-cloud/bigquery':
         specifier: 9.6.1
         version: 9.6.1
@@ -1161,56 +1161,56 @@ packages:
   '@dabh/diagnostics@2.0.9':
     resolution: {integrity: sha512-R6siwR65Hm+3yfgP7o8DKhNvputQAwfoz9zTc3kyDudnomj2/BcLmD+uGQQPICjuFUp8ounPBU+jmKsocwVVAg==}
 
-  '@databricks/databricks-sql-kernel-darwin-arm64@1.4.0':
-    resolution: {integrity: sha512-AV5oK6jUDw01FLZHmBy18udZtB5B0aW0JrCmi1x+XshumXTEa+sI18Z4CP7dSS1I3+aNvZVEJNhaxPzRkYEhqQ==}
+  '@databricks/databricks-sql-kernel-darwin-arm64@1.5.0':
+    resolution: {integrity: sha512-NV4RceFfoQoxbUPnFffaHJxOkbgE9kLnJdDHBNls/FKhwT1W7FIKA0Lg+WKYqhTJG0UZqTTNQa99DbCQBtwKFg==}
     engines: {node: '>=18.0.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@databricks/databricks-sql-kernel-darwin-x64@1.4.0':
-    resolution: {integrity: sha512-mwVSC/mn12X7sefK42lsvbCmsCVh0t5se6RciBe7y17440wAgzseEu/H2BahSAl97KrDmQodec3nnJfmAaP6XA==}
+  '@databricks/databricks-sql-kernel-darwin-x64@1.5.0':
+    resolution: {integrity: sha512-tZ43N8xbd0tGQk/2IXjIeij1R50yUuM0Uo13zMQS27IFof4O1rGGvELQUaPMSc8S4StvOA+SdQUIPjjpyf2NIQ==}
     engines: {node: '>=18.0.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@databricks/databricks-sql-kernel-linux-arm64-gnu@1.4.0':
-    resolution: {integrity: sha512-vYry295QIALSO/U6znBJOQj38H0I5lpSdWcP2yAcXXNG83Eewaux4OgaqJHLgeknOsomNH5Q6nsXBOz0GOCV2g==}
+  '@databricks/databricks-sql-kernel-linux-arm64-gnu@1.5.0':
+    resolution: {integrity: sha512-km3YnzStkG1WdEseI01vQuc0LRFRYrkBOgztPbRb4OLdL78vsUesAez44h+V52GoWySl0If/oCivW/1qghWczQ==}
     engines: {node: '>=18.0.0'}
     cpu: [arm64]
     os: [linux]
 
-  '@databricks/databricks-sql-kernel-linux-arm64-musl@1.4.0':
-    resolution: {integrity: sha512-tpfCDBTw+dfYsNA83TV6BXDLPoq/a+7e7Ond3gp1HqfnCNRnr9+Mgf5S8ddTtZj01ieh07EXlEntGq3UGR2rCw==}
+  '@databricks/databricks-sql-kernel-linux-arm64-musl@1.5.0':
+    resolution: {integrity: sha512-OeUojg+/5tOqaBu9CEH1USTEtvMxOzbcTGRj0RYc52FJFj8hLUhIJW4M+7fcznribtcXUSdmWRPYikVZwpIq4g==}
     engines: {node: '>=18.0.0'}
     cpu: [arm64]
     os: [linux]
 
-  '@databricks/databricks-sql-kernel-linux-x64-gnu@1.4.0':
-    resolution: {integrity: sha512-60tLq4aIV/Ota0fqZiOP1uNQOoS5IGi/fDtbzs7YUlM4w9Ttrv8DRKKlAag+sPcqa24DB+2XA8SQqe6KJaXYew==}
+  '@databricks/databricks-sql-kernel-linux-x64-gnu@1.5.0':
+    resolution: {integrity: sha512-EOt3dWwdE2NaKlXYQtWDRtxYV3yJO8lfyGHVsmzC+nkB1hz7dZCyFkvU9lU1XQb1H23DmXg2Rsm5ybuxrQH7vA==}
     engines: {node: '>=18.0.0'}
     cpu: [x64]
     os: [linux]
 
-  '@databricks/databricks-sql-kernel-linux-x64-musl@1.4.0':
-    resolution: {integrity: sha512-AwoFIIOeIhQFRAVMHczBAJkzBzmHIwL5kzo5/n2+A3pl1MF1SDxBKcWJHFM3/jcbdC62Xzlca1r8Xp+8S2tKFw==}
+  '@databricks/databricks-sql-kernel-linux-x64-musl@1.5.0':
+    resolution: {integrity: sha512-ilxEiHKYPfWfVRY/w26SFax6z7xQI0FzJ3tTDOvUd81vsNtLXj62VlNfk2C3E6JZF1Hf6y3GAdfouQS7HGmOGA==}
     engines: {node: '>=18.0.0'}
     cpu: [x64]
     os: [linux]
 
-  '@databricks/databricks-sql-kernel-win32-arm64-msvc@1.4.0':
-    resolution: {integrity: sha512-qubbX9u/HrXyde3iO8fFsQ3lJ2JLQUshvA2Ac3TpaC3Tx0TNiE2gVTwxD8NzT5JOSAWnxLD+ph6tY+QAb0Kbjg==}
+  '@databricks/databricks-sql-kernel-win32-arm64-msvc@1.5.0':
+    resolution: {integrity: sha512-lMk4+0mG9iewKahx6hQXGmCXO3zJaHypuPOVSrstz6Aaxf1eT6vCKbbs4fIWHO/5KYdaLnJb9X9eygXYxQf+6w==}
     engines: {node: '>=18.0.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@databricks/databricks-sql-kernel-win32-x64-msvc@1.4.0':
-    resolution: {integrity: sha512-Z/n28mvtf8OU/WyzNk0IykO7ertSeJVaPkyd+M+EI049TAB5p7/W8bZp/BMzfXEEaDy5t1O9/KX45VSm0DiglA==}
+  '@databricks/databricks-sql-kernel-win32-x64-msvc@1.5.0':
+    resolution: {integrity: sha512-9ufdpq0v2W7nbIl7gH/j1eNoDMQyWoZH4UxomMgnv507c5aeAhEmJQRZ0qlu9GppxJYSCwwCSRlng1Ljtca0Fw==}
     engines: {node: '>=18.0.0'}
     cpu: [x64]
     os: [win32]
 
-  '@databricks/sql@3.0.0':
-    resolution: {integrity: sha512-1FHQYrIjjxPnfpcUpzdtQe5RO2YmfVYOLeFUgWWY8treXUao5qA9LSpKB32NLAUR94UhKG/6t5il8hpYFcWYwQ==}
+  '@databricks/sql@3.1.0':
+    resolution: {integrity: sha512-Kz3lpeSRT1DdK8NPdxLWbb4fTWZz10NL41oIYRpVJOkQr8EA8lLUfvHr6nRVCa4Hq2/h2+x5r2qq7BVuNmVBgg==}
     engines: {node: '>=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1'}
 
   '@emnapi/core@2.0.0-beta.2':
@@ -2388,9 +2388,6 @@ packages:
   ast-types@0.13.4:
     resolution: {integrity: sha512-x1FCFnFifvYDDzTaLII71vG5uvDwgtmDTEVWAxrgeiR8VjMONcCXJx7E+USjDtHlwFmt9MysbqgF9b9Vjr6w+w==}
     engines: {node: '>=4'}
-
-  async-limiter@1.0.1:
-    resolution: {integrity: sha512-csOlWGAcRFJaI6m+F2WKdnMKr4HhdhFVBk0H/QbJFMCr+uO2kwohwXQPxw/9OCxp05r5ghVBFSyioixx3gfkNQ==}
 
   async-retry@1.3.3:
     resolution: {integrity: sha512-wfr/jstw9xNi/0teMHrRW7dsz3Lt5ARhYNZ2ewpadnhaIp5mbALhOAP+EAdsC7t4Z6wqsDVv9+W6gm1Dk9mEyw==}
@@ -3929,14 +3926,6 @@ packages:
     resolution: {integrity: sha512-KTqnxsgGiQ6ZAzZCVlJH5eOjSnvlyEgx1m8bkRJfOhmGRqfo5KLvmAlACQkrjEtOQ4B7wF9TdSLIs9O90MX9xA==}
     engines: {node: '>=16.0.0'}
 
-  q@1.5.1:
-    resolution: {integrity: sha512-kV/CThkXo6xyFEZUugw/+pIOywXcDbFYgSct5cT3gqlbkBE1SJdwy6UQoZvodiWF/ckQLZyDE/Bu1M6gVu5lVw==}
-    engines: {node: '>=0.6.0', teleport: '>=0.2.0'}
-    deprecated: |-
-      You or someone you depend on is using Q, the JavaScript Promise library that gave JavaScript developers strong feelings about promises. They can almost certainly migrate to the native JavaScript promise now. Thank you literally everyone for joining me in this bet against the odds. Be excellent to each other.
-
-      (For a CapTP with native promises, see @endo/eventual-send and @endo/captp)
-
   qified@0.10.1:
     resolution: {integrity: sha512-+Owyggi9IxT1ePKGafcI87ubSmxol6smwJ+RAHDQlx9+9cPwFWDiKFFCPuWhr9ignlGpZ9vDQLw67N4dcTVFEA==}
     engines: {node: '>=20'}
@@ -4166,8 +4155,8 @@ packages:
     resolution: {integrity: sha512-Stg6edJXC/6/xqGwSXwFokrUhChJ18amEjpKH89WrQQ0oVFDF+pUUcTpiwWhFUrE89Vf16FBOlwhaw+lescxMQ==}
     engines: {node: '>=20'}
 
-  thrift@0.23.0:
-    resolution: {integrity: sha512-j7F1ls8JogClU88Ta/pwD/OzYuiFeD6Z5GoWw7ip+jcDhcNYFKgfXYEsyLXYpiNfJO94fbLnITGxyfZ19YzA6Q==}
+  thrift@0.25.0:
+    resolution: {integrity: sha512-Eaei7TIK9bBwD5wQwAU3RLs51ZIsyq0weKNv4gDNpM1XyaFPcA1AkwG/UjLmu89te4vUqWmAbn1mNGe++fkb9A==}
     engines: {node: '>= 10.18.0'}
 
   tinybench@6.2.3:
@@ -4286,10 +4275,6 @@ packages:
 
   uuid@11.1.1:
     resolution: {integrity: sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ==}
-    hasBin: true
-
-  uuid@13.0.2:
-    resolution: {integrity: sha512-vzi9uRZ926x4XV73S/4qQaTwPXM2JBj6/6lI/byHH1jOpCzb0zDbfytgA9LcN/hzb2l7WQSQnxITOVx5un/wGw==}
     hasBin: true
 
   vasync@2.2.1:
@@ -4427,11 +4412,12 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@5.2.7:
-    resolution: {integrity: sha512-Yp1RXz/2h2qC/Gy7d5mqQcpuCWbXiO6FgYw/jTbSvytZF9wD7fh7od+6WzWR/y9EAnXcJjQZpPkYVmj3T2bj+Q==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
-      utf-8-validate: ^5.0.2
+      utf-8-validate: '>=5.0.2'
     peerDependenciesMeta:
       bufferutil:
         optional: true
@@ -5088,31 +5074,31 @@ snapshots:
       enabled: 2.0.0
       kuler: 2.0.0
 
-  '@databricks/databricks-sql-kernel-darwin-arm64@1.4.0':
+  '@databricks/databricks-sql-kernel-darwin-arm64@1.5.0':
     optional: true
 
-  '@databricks/databricks-sql-kernel-darwin-x64@1.4.0':
+  '@databricks/databricks-sql-kernel-darwin-x64@1.5.0':
     optional: true
 
-  '@databricks/databricks-sql-kernel-linux-arm64-gnu@1.4.0':
+  '@databricks/databricks-sql-kernel-linux-arm64-gnu@1.5.0':
     optional: true
 
-  '@databricks/databricks-sql-kernel-linux-arm64-musl@1.4.0':
+  '@databricks/databricks-sql-kernel-linux-arm64-musl@1.5.0':
     optional: true
 
-  '@databricks/databricks-sql-kernel-linux-x64-gnu@1.4.0':
+  '@databricks/databricks-sql-kernel-linux-x64-gnu@1.5.0':
     optional: true
 
-  '@databricks/databricks-sql-kernel-linux-x64-musl@1.4.0':
+  '@databricks/databricks-sql-kernel-linux-x64-musl@1.5.0':
     optional: true
 
-  '@databricks/databricks-sql-kernel-win32-arm64-msvc@1.4.0':
+  '@databricks/databricks-sql-kernel-win32-arm64-msvc@1.5.0':
     optional: true
 
-  '@databricks/databricks-sql-kernel-win32-x64-msvc@1.4.0':
+  '@databricks/databricks-sql-kernel-win32-x64-msvc@1.5.0':
     optional: true
 
-  '@databricks/sql@3.0.0':
+  '@databricks/sql@3.1.0':
     dependencies:
       apache-arrow: 13.0.0
       commander: 9.5.0
@@ -5122,18 +5108,18 @@ snapshots:
       open: 8.4.2
       openid-client: 5.7.1
       proxy-agent: 6.5.0
-      thrift: 0.23.0
+      thrift: 0.25.0
       uuid: 11.1.1
       winston: 3.19.0
     optionalDependencies:
-      '@databricks/databricks-sql-kernel-darwin-arm64': 1.4.0
-      '@databricks/databricks-sql-kernel-darwin-x64': 1.4.0
-      '@databricks/databricks-sql-kernel-linux-arm64-gnu': 1.4.0
-      '@databricks/databricks-sql-kernel-linux-arm64-musl': 1.4.0
-      '@databricks/databricks-sql-kernel-linux-x64-gnu': 1.4.0
-      '@databricks/databricks-sql-kernel-linux-x64-musl': 1.4.0
-      '@databricks/databricks-sql-kernel-win32-arm64-msvc': 1.4.0
-      '@databricks/databricks-sql-kernel-win32-x64-msvc': 1.4.0
+      '@databricks/databricks-sql-kernel-darwin-arm64': 1.5.0
+      '@databricks/databricks-sql-kernel-darwin-x64': 1.5.0
+      '@databricks/databricks-sql-kernel-linux-arm64-gnu': 1.5.0
+      '@databricks/databricks-sql-kernel-linux-arm64-musl': 1.5.0
+      '@databricks/databricks-sql-kernel-linux-x64-gnu': 1.5.0
+      '@databricks/databricks-sql-kernel-linux-x64-musl': 1.5.0
+      '@databricks/databricks-sql-kernel-win32-arm64-msvc': 1.5.0
+      '@databricks/databricks-sql-kernel-win32-x64-msvc': 1.5.0
       lz4-napi: 2.10.0
     transitivePeerDependencies:
       - '@75lb/nature'
@@ -6349,8 +6335,6 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  async-limiter@1.0.1: {}
-
   async-retry@1.3.3:
     dependencies:
       retry: 0.13.1
@@ -7359,9 +7343,9 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isomorphic-ws@4.0.1(ws@5.2.7):
+  isomorphic-ws@4.0.1(ws@8.23.1):
     dependencies:
-      ws: 5.2.7
+      ws: 8.23.1
 
   jose@4.15.9: {}
 
@@ -7977,8 +7961,6 @@ snapshots:
 
   pvutils@1.1.5: {}
 
-  q@1.5.1: {}
-
   qified@0.10.1:
     dependencies:
       hookified: 2.2.0
@@ -8234,14 +8216,13 @@ snapshots:
     dependencies:
       real-require: 1.0.0
 
-  thrift@0.23.0:
+  thrift@0.25.0:
     dependencies:
       browser-or-node: 1.3.0
-      isomorphic-ws: 4.0.1(ws@5.2.7)
+      isomorphic-ws: 4.0.1(ws@8.23.1)
       node-int64: 0.4.0
-      q: 1.5.1
-      uuid: 13.0.2
-      ws: 5.2.7
+      uuid: 11.1.1
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -8358,8 +8339,6 @@ snapshots:
 
   uuid@11.1.1: {}
 
-  uuid@13.0.2: {}
-
   vasync@2.2.1:
     dependencies:
       verror: 1.10.0
@@ -8452,9 +8431,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@5.2.7:
-    dependencies:
-      async-limiter: 1.0.1
+  ws@8.23.1: {}
 
   wsl-utils@1.0.1:
     dependencies:
