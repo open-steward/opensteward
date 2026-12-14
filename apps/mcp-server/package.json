@@ -1,6 +1,6 @@
 {
   "name": "@opensteward/mcp-server",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Read-only MCP server exposing OpenSteward customer data to AI agents (Claude Desktop, Cursor, Continue, Cline, gemini-cli, etc.)",
   "license": "Apache-2.0",
   "author": {

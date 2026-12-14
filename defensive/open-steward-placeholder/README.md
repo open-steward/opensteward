@@ -11,11 +11,11 @@ npm install @opensteward/mcp-server
 # or any other @opensteward/* package
 ```
 
-| You probably wanted | Install |
-|---------------------|---------|
-| OpenSteward MCP server | `@opensteward/mcp-server` |
-| OpenSteward shared library | `@opensteward/shared` |
-| OpenSteward design system | `@opensteward/design-system` |
+| You probably wanted                | Install                      |
+| ---------------------------------- | ---------------------------- |
+| OpenSteward MCP server             | `@opensteward/mcp-server`    |
+| OpenSteward TypeScript SDK         | `@opensteward/sdk`           |
+| OpenSteward license token contract | `@opensteward/license-token` |
 
 ## Links
 
