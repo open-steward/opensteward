@@ -260,11 +260,11 @@ The Fastify logger side **is** centralised. `LOG_REDACT_PATHS` and `buildLoggerC
 
 🟩 Major deps current (Fastify 5, jose 6, bcrypt 6, zod 4, better-sqlite3 12).
 
-🟨 **Dependency currency is automated; images are signed, npm packages are not.** `.github/workflows/security-audit.yml` runs `pnpm audit --prod --audit-level=high` on every PR / push / weekly cron and fails on high/critical advisories. `.github/dependabot.yml` opens weekly PRs for npm + GitHub Actions + Docker.
+🟩 **Dependency currency is automated; images are signed, and npm packages carry provenance.** `.github/workflows/security-audit.yml` runs `pnpm audit --prod --audit-level=high` on every PR / push / weekly cron and fails on high/critical advisories. `.github/dependabot.yml` opens weekly PRs for npm + GitHub Actions + Docker.
 
 Container images **are** signed: `.github/workflows/images.yml` runs `cosign sign` (keyless, via Sigstore OIDC) on the published digest and `cosign attest --type spdxjson` over the SPDX SBOM generated for that same digest, so an operator can verify both the image and its component list. The run summary prints the `cosign verify` recipe.
 
-What is **not** provided is **npm provenance** on the published npm packages (`@opensteward/sdk`, `/mcp-server` and `/license-token`). `--provenance` is deliberately omitted in `publish-npm.yml` because npm rejects provenance from a private repository; it should be enabled once the repo is public.
+The npm packages (`@opensteward/sdk`, `/mcp-server` and `/license-token`) are released from `publish-npm.yml` through **npm trusted publishing with staged publishing**: the job authenticates to npm with its GitHub OIDC identity, so no npm token is stored in the repository, and it runs `npm stage publish`, never `npm publish`. A staged version cannot be installed until a maintainer approves it with 2FA, and each package's trusted publisher on npmjs.com allows staging only, so a compromised workflow run cannot put a version live on its own. Every CI-staged version carries `--provenance`, a signed attestation linking the tarball to the repository, commit and workflow run (`npm audit signatures` verifies it). The first version of each package was published by hand, because npm only lets a trusted publisher be added to a package that already exists; those first versions have no provenance.
 
 ### 4.16 Container Hardening
 

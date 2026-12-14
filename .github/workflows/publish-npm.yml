@@ -1,9 +1,10 @@
 name: publish-npm
 
-# Publishes the public npm packages on a coordinated platform release tag.
+# Stages the public npm packages on a coordinated platform release tag, for a maintainer
+# to approve (see "Staged publishing" below).
 #
 # Trigger:
-#   - push tag `platform/vX.Y.Z`  → publishes the packages at their package.json version
+#   - push tag `platform/vX.Y.Z`  → stages the packages at their package.json version
 #   - workflow_dispatch           → manual run (dry-run unless publish=true)
 #
 # Scope: @opensteward/mcp-server, @opensteward/sdk and @opensteward/license-token.
@@ -28,9 +29,26 @@ name: publish-npm
 # "-", e.g. 1.0.0-rc.0) goes to the `next` dist-tag, never `latest`. Never push a
 # `license-token/v*` git tag: images.yml builds an image for every `<scope>/v*` tag.
 #
-# Prerequisite: an `NPM_TOKEN` repository secret (npm automation token, publish scope).
-# Provenance (--provenance) is omitted because npm rejects provenance from a
-# private repo. Enable it once the repo is public.
+# Auth: npm trusted publishing (OIDC). There is no npm token in this repo. Each of the
+# three packages has a trusted publisher on npmjs.com for repository
+# open-steward/opensteward and workflow publish-npm.yml, so npm accepts this job's
+# GitHub OIDC identity (`id-token: write`) in place of a token. npm only lets a trusted
+# publisher be added to a package that already exists, so each package's first version
+# was published by hand.
+#
+# Staged publishing: this job never publishes. It runs `npm stage publish`, which puts
+# the version on the registry in a staged state that nobody can install. A maintainer
+# then approves it with 2FA (npmjs.com, or `npm stage list <pkg>` and
+# `npm stage approve <stage-id>`), and only then does it go live. The trusted publishers
+# allow staging only (npm-publish and dist-tag are not allowed), so a direct
+# `npm publish` from here would be refused. The dist-tag is fixed when a version is
+# staged. A staged version holds its version number: re-running for a version still
+# awaiting approval fails until it is approved or rejected (`npm stage reject`).
+#
+# npm stage is not workspace-aware, so pnpm packs each package (applying publishConfig
+# and rewriting workspace: dependencies exactly as pnpm publish does) and npm stages the
+# tarball. Real runs carry --provenance: npm records a signed attestation linking the
+# tarball to this repository, commit and workflow run.
 on:
   push:
     tags:
@@ -38,7 +56,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Set to "true" to actually publish (otherwise dry-run)'
+        description: 'Set to "true" to actually stage for approval (otherwise dry-run)'
         type: boolean
         default: false
 
@@ -47,9 +65,12 @@ permissions:
 
 jobs:
   publish:
-    name: build + publish public packages
+    name: build + stage public packages
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (staging) and provenance
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -61,19 +82,33 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: npm version
+        # Staged publishing needs an npm that has `npm stage` (it also has trusted
+        # publishing). Checked by feature, not by version number.
+        run: |
+          echo "npm $(npm --version)"
+          if ! npm stage --help >/dev/null 2>&1; then
+            echo "::error::npm $(npm --version) has no 'npm stage'; staged publishing needs a newer npm"
+            exit 1
+          fi
+
       - name: Build packages
         run: pnpm --filter @opensteward/mcp-server --filter @opensteward/sdk --filter @opensteward/license-token run build
 
-      - name: Publish (or dry-run)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Stage for approval (or dry-run)
         run: |
-          # Tag pushes publish for real; manual runs publish only when publish=true.
+          # Tag pushes stage for real; manual runs stage only when publish=true.
+          # Only a real run asks for provenance. Nothing here makes a version public:
+          # a maintainer approves each staged version with 2FA.
           DRY="--dry-run"
+          PROVENANCE=""
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.publish }}" = "true" ]; then
             DRY=""
+            PROVENANCE="--provenance"
           fi
-          echo "Publishing with: ${DRY:-(real)}"
+          echo "Staging with: ${DRY:-(real)}"
+          packs="$RUNNER_TEMP/npm-packs"
+          mkdir -p "$packs"
           for dir in apps/mcp-server packages/sdk packages/license-token; do
             pkg=$(node -p "require('./$dir/package.json').name")
             ver=$(node -p "require('./$dir/package.json').version")
@@ -84,5 +119,9 @@ jobs:
             fi
             tag=latest
             case "$ver" in *-*) tag=next ;; esac
-            pnpm --filter "$pkg" publish --access public --no-git-checks --tag "$tag" $DRY
+            tgz=$(cd "$dir" && pnpm pack --pack-destination "$packs" | tail -n 1)
+            npm stage publish "$tgz" --access public --tag "$tag" --ignore-scripts $PROVENANCE $DRY
           done
+          if [ -z "$DRY" ]; then
+            echo "Staged. Approve each version on npmjs.com, or: npm stage list <pkg>, then npm stage approve <stage-id>"
+          fi

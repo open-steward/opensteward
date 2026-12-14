@@ -154,3 +154,18 @@ test('the npm publish workflow builds and publishes license-token (dir loop, ski
   assert.match(wf, /case "\$ver" in \*-\*\) tag=next ;; esac/)
   assert.doesNotMatch(wf, /for pkg in/)
 })
+
+test('the npm publish workflow only stages: no version goes live without a maintainer approving it', () => {
+  const wf = read('.github', 'workflows', 'publish-npm.yml')
+  // The trusted publishers on npmjs.com allow staging only, so a direct publish here
+  // would be refused at release time. Pin the staging command and forbid the others.
+  assert.match(wf, /\n\s+npm stage publish "\$tgz" --access public --tag "\$tag" /)
+  assert.match(wf, /tgz=\$\(cd "\$dir" && pnpm pack --pack-destination "\$packs" \| tail -n 1\)\n/)
+  const commands = wf
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+  assert.doesNotMatch(commands, /\bnpm publish\b/)
+  assert.doesNotMatch(commands, /\bpnpm\b[^\n]*\bpublish\b/)
+  assert.doesNotMatch(commands, /\bnpm dist-tag\b/)
+})
