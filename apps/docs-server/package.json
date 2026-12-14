@@ -19,8 +19,8 @@
     "@opensteward/shared": "workspace:*",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
-    "js-yaml": "^5.5.0",
-    "marked": "^18.2.0"
+    "js-yaml": "^5.6.0",
+    "marked": "^18.4.1"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",

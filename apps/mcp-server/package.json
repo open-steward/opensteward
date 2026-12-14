@@ -49,9 +49,9 @@
     "generate": "tsx scripts/generate-status-enums.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/core": "^2.4.0",
-    "@modelcontextprotocol/server": "^2.4.0",
-    "axios": "^1.21.1",
+    "@modelcontextprotocol/core": "^2.5.0",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "axios": "^1.22.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
