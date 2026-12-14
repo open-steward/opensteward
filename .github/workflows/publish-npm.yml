@@ -28,9 +28,15 @@ name: publish-npm
 # "-", e.g. 1.0.0-rc.0) goes to the `next` dist-tag, never `latest`. Never push a
 # `license-token/v*` git tag: images.yml builds an image for every `<scope>/v*` tag.
 #
-# Prerequisite: an `NPM_TOKEN` repository secret (npm automation token, publish scope).
-# Provenance (--provenance) is omitted because npm rejects provenance from a
-# private repo. Enable it once the repo is public.
+# Auth: npm trusted publishing (OIDC). There is no npm token in this repo. Each of the
+# three packages has a trusted publisher on npmjs.com for repository
+# open-steward/opensteward and workflow publish-npm.yml, so npm accepts this job's
+# GitHub OIDC identity (`id-token: write`) in place of a token. That needs npm 11.5.1 or
+# later, which the "npm version" step checks. npm only lets a trusted publisher be added
+# to a package that already exists, so each package's first version was published by
+# hand.
+# Real publishes carry --provenance: npm records a signed attestation linking the
+# tarball to this repository, commit and workflow run.
 on:
   push:
     tags:
@@ -50,6 +56,9 @@ jobs:
     name: build + publish public packages
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -61,17 +70,26 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: npm version
+        # Trusted publishing (OIDC) needs npm 11.5.1 or later. pnpm publish hands the
+        # packed tarball to the npm CLI, so this is the npm that authenticates.
+        run: |
+          v=$(npm --version)
+          echo "npm $v"
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error("npm "+process.argv[1]+" is older than 11.5.1, which trusted publishing needs"); process.exit(1) }' "$v"
+
       - name: Build packages
         run: pnpm --filter @opensteward/mcp-server --filter @opensteward/sdk --filter @opensteward/license-token run build
 
       - name: Publish (or dry-run)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           # Tag pushes publish for real; manual runs publish only when publish=true.
+          # Only a real publish asks for provenance.
           DRY="--dry-run"
+          PROVENANCE=""
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.publish }}" = "true" ]; then
             DRY=""
+            PROVENANCE="--provenance"
           fi
           echo "Publishing with: ${DRY:-(real)}"
           for dir in apps/mcp-server packages/sdk packages/license-token; do
@@ -84,5 +102,5 @@ jobs:
             fi
             tag=latest
             case "$ver" in *-*) tag=next ;; esac
-            pnpm --filter "$pkg" publish --access public --no-git-checks --tag "$tag" $DRY
+            pnpm --filter "$pkg" publish --access public --no-git-checks --tag "$tag" $PROVENANCE $DRY
           done
