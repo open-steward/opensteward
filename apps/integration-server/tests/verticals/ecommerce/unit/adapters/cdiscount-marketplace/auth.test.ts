@@ -47,10 +47,15 @@ describe('fetchToken (Cdiscount Marketplace / Octopia)', () => {
 
   it('falls back to the documented 2h-minus-margin lifetime when expires_in is absent', async () => {
     vi.mocked(axios.post).mockResolvedValue({ data: { access_token: 'tok_abc' } })
+    expect(TOKEN_LIFETIME_SECONDS).toBe(7200 - 300)
     const before = Date.now()
     const { expiresAt } = await fetchToken('client-1', 'secret-1')
-    expect(expiresAt.getTime() - before).toBeLessThanOrEqual(TOKEN_LIFETIME_SECONDS * 1000)
-    expect(expiresAt.getTime() - before).toBeGreaterThan(TOKEN_LIFETIME_SECONDS * 1000 - 5000)
+    const after = Date.now()
+    // Counted from the moment fetchToken read the clock, which lies somewhere in
+    // [before, after]. Bounding by `before` alone failed whenever the clock
+    // ticked during the call (expected 6900001 to be ≤ 6900000).
+    expect(expiresAt.getTime()).toBeGreaterThanOrEqual(before + TOKEN_LIFETIME_SECONDS * 1000)
+    expect(expiresAt.getTime()).toBeLessThanOrEqual(after + TOKEN_LIFETIME_SECONDS * 1000)
   })
 
   it('throws when the token endpoint returns no access_token', async () => {
