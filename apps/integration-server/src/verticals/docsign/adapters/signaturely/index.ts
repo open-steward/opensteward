@@ -52,7 +52,7 @@ import { transformDocument } from './transform/document'
 
 const SIMPLE_API_KEY_FORM = simpleApiKey({
   label: 'API key',
-  placeholder: 'sk_live_xxxxxxxxxxxxxxxxxxxxxxxx',
+  placeholder: 'sk_live_…',
   helpText:
     'Generate a key under Settings → API in your Signaturely account. It is sent on every request as the "Api-Key" Authorization header.',
 })

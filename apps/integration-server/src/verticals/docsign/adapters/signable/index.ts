@@ -47,7 +47,7 @@ import { transformTemplate, type RawSignableTemplate } from './transform/templat
 
 const SIMPLE_API_KEY_FORM = simpleApiKey({
   label: 'API key',
-  placeholder: 'sk_live_xxxxxxxxxxxxxxxxxxxxxxxx',
+  placeholder: 'sk_live_…',
   helpText:
     'Generate a key under Company Settings → API & Webhooks in your Signable account. Use a test key for sandbox-style testing.',
 })
