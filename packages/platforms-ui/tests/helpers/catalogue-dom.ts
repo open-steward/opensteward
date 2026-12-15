@@ -105,6 +105,7 @@ export async function renderCatalogue(platforms: PlatformEntry[], opts: Platform
     grid,
     empty: inert(),
     count: inert(),
+    more: inert(),
     q: inert(),
     'vertical-filters': inert(),
     'status-filters': inert(),

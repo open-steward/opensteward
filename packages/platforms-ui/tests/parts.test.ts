@@ -47,7 +47,7 @@ describe('renderPlatformsParts', () => {
 
   it('carries every element id the script looks up', () => {
     const { body, script } = renderPlatformsParts()
-    for (const id of ['grid', 'empty', 'count', 'q', 'vertical-filters', 'status-filters']) {
+    for (const id of ['grid', 'empty', 'count', 'more', 'q', 'vertical-filters', 'status-filters']) {
       expect(script).toContain(`getElementById('${id}')`)
       expect(body).toContain(`id="${id}"`)
     }

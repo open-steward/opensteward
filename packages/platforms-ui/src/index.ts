@@ -145,6 +145,15 @@ export interface PlatformsBodyOpts {
    * own guide route.
    */
   guideHrefTemplate?: string
+  /**
+   * Cards per page. When set, the grid shows that many and a "Show more"
+   * button adds the next page; search, the filters and the deep link still
+   * cover every platform and start again from the first page. Every card is
+   * a logo request in the 'cdn' and 'local' modes, and the full catalogue is
+   * over 1,500 cards, so the public catalogue pages it. Unset (or not a
+   * positive whole number): every match at once.
+   */
+  pageSize?: number
 }
 
 const STYLES = `
@@ -184,6 +193,8 @@ const STYLES = `
     .providers-controls .segmented { flex-wrap: wrap; max-width: 100%; }
 
     .providers-count { margin: var(--space-3) 0 var(--space-6); color: var(--fg-3); font-size: var(--text-sm); }
+    .providers-more { display: flex; width: fit-content; margin: var(--space-6) auto 0; }
+    .providers-more[hidden] { display: none; }
 
     .providers-grid {
       display: grid;
@@ -318,6 +329,7 @@ function buildClientScript(
   > &
     Pick<PlatformsBodyOpts, 'configureBasePath' | 'brandfetchClientId'> & {
       guideHrefTemplate: string
+      pageSize: number
     },
 ): string {
   const {
@@ -329,6 +341,7 @@ function buildClientScript(
     guideHrefTemplate,
     logoSource,
     brandfetchClientId,
+    pageSize,
   } = opts
   return `
     (async function () {
@@ -341,6 +354,7 @@ function buildClientScript(
       var BRANDFETCH_CLIENT_ID = ${JSON.stringify(brandfetchClientId ?? '')}
       var CONFIGURE_BASE = ${JSON.stringify(configureBasePath ?? '')}
       var GUIDE_TEMPLATE = ${JSON.stringify(guideHrefTemplate)}
+      var PAGE_SIZE = ${pageSize}
 
       var VERTICAL_CLASS = {
         accounting: 'vtile--accounting',
@@ -359,6 +373,7 @@ function buildClientScript(
       var grid = document.getElementById('grid')
       var empty = document.getElementById('empty')
       var countEl = document.getElementById('count')
+      var more = document.getElementById('more')
       var q = document.getElementById('q')
       var filters = document.getElementById('vertical-filters')
       var statusFilters = document.getElementById('status-filters')
@@ -382,6 +397,10 @@ function buildClientScript(
 
       var verticals = Object.keys(data.counts || {}).sort()
       var state = { q: '', vertical: null, status: null }
+      // Cards on screen. render() starts again from the first page; the
+      // "Show more" button appends the next one with showMore().
+      var matched = []
+      var shown = 0
 
       filters.classList.remove('platforms-ui-pill-group')
       filters.classList.add('segmented')
@@ -565,11 +584,12 @@ function buildClientScript(
           // icon is the square mark (logo is the wide wordmark, a thin strip
           // in a 28px box). fallback/404 makes an unknown domain answer 404 so
           // the <img> errors and the monogram fallback fires. Without it the
-          // CDN answers 200 with a placeholder. No sizing segments:
-          // .provider-card__logo img caps display at 28px, and letting
-          // Brandfetch pick the format means brands with no SVG still resolve.
+          // CDN answers 200 with a placeholder. w/56/h/56 asks for twice the
+          // 28px box (.provider-card__logo img caps display there): without it
+          // every card downloads the stored size, 400px and up. No format
+          // segment: letting Brandfetch pick means brands with no SVG resolve.
           logoHtml = logoImg(
-            'https://cdn.brandfetch.io/' + encodeURIComponent(p.domain) + '/fallback/404/icon?c=' + encodeURIComponent(BRANDFETCH_CLIENT_ID),
+            'https://cdn.brandfetch.io/' + encodeURIComponent(p.domain) + '/w/56/h/56/fallback/404/icon?c=' + encodeURIComponent(BRANDFETCH_CLIENT_ID),
             p, initials, tileClass, null
           )
         } else if (LOGO_SOURCE === 'local') {
@@ -688,12 +708,33 @@ function buildClientScript(
           b.setAttribute('aria-pressed', String(b.getAttribute('data-status') === (state.status || 'all')))
         })
 
-        var matched = data.platforms.filter(matches)
-        countEl.textContent = 'Showing ' + matched.length + ' of ' + data.total + ' platforms'
-        grid.innerHTML = matched.map(cardFor).join('')
+        matched = data.platforms.filter(matches)
+        shown = Math.min(matched.length, PAGE_SIZE || matched.length)
+        grid.innerHTML = matched.slice(0, shown).map(cardFor).join('')
         applyBrandColours(grid)
         empty.hidden = matched.length !== 0
+        showPaging()
       }
+
+      // Appends the next page instead of rewriting the grid, so the cards
+      // already on screen keep their loaded logos.
+      function showMore() {
+        var next = matched.slice(shown, shown + PAGE_SIZE)
+        shown += next.length
+        grid.insertAdjacentHTML('beforeend', next.map(cardFor).join(''))
+        applyBrandColours(grid)
+        showPaging()
+      }
+
+      function showPaging() {
+        var rest = matched.length - shown
+        countEl.textContent = rest > 0
+          ? 'Showing ' + shown + ' of ' + matched.length + ' platforms'
+          : 'Showing ' + matched.length + ' of ' + data.total + ' platforms'
+        more.hidden = rest <= 0
+        more.textContent = 'Show ' + Math.min(rest, PAGE_SIZE) + ' more'
+      }
+      more.onclick = showMore
 
       render()
     })()
@@ -757,6 +798,7 @@ const SECTION_INNER = `  <div class="providers-controls">
   <div class="providers-count" id="count"></div>
 
   <div class="providers-grid" id="grid"></div>
+  <button type="button" class="btn btn--secondary providers-more" id="more" hidden>Show more</button>
   <div class="providers-empty" id="empty" hidden>
     <i class="ph ph-binoculars" aria-hidden="true"></i>
     <div>No providers match your search.</div>
@@ -780,6 +822,9 @@ export function renderPlatformsParts(opts: PlatformsBodyOpts = {}): PlatformsPar
   const guideHrefBase = opts.guideHrefBase?.replace(/\/$/, '')
   const guideHrefTemplate =
     opts.guideHrefTemplate ?? `${guideHrefBase ?? ''}/guides/integrate/{vertical}/{slug}.md`
+  // 0 means no paging. Only a positive whole number turns it on, and it goes
+  // into the script as a number literal.
+  const pageSize = Number.isInteger(opts.pageSize) && opts.pageSize! > 0 ? opts.pageSize! : 0
 
   return {
     styles: STYLES,
@@ -794,6 +839,7 @@ export function renderPlatformsParts(opts: PlatformsBodyOpts = {}): PlatformsPar
       guideHrefTemplate,
       logoSource,
       brandfetchClientId,
+      pageSize,
     }),
   }
 }
