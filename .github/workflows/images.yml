@@ -173,9 +173,14 @@ jobs:
         run: |
           mkdir -p /tmp/digests
           echo "${{ steps.build.outputs.digest }}" > "/tmp/digests/${{ matrix.platform.arch }}.txt"
+      # `--` separates service from arch: the publish job downloads
+      # `digest-<service>--*`, and with a single `-` the pattern for `admin`
+      # also matched `admin-api`'s artifacts. merge-multiple then overwrote
+      # admin's amd64.txt with admin-api's digest, and platform/v0.1.0's
+      # admin manifest failed with "not found".
       - uses: actions/upload-artifact@v7
         with:
-          name: digest-${{ matrix.service }}-${{ matrix.platform.arch }}
+          name: digest-${{ matrix.service }}--${{ matrix.platform.arch }}
           path: /tmp/digests/*.txt
           if-no-files-found: error
           retention-days: 1
@@ -200,7 +205,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           path: /tmp/digests
-          pattern: digest-${{ matrix.service }}-*
+          pattern: digest-${{ matrix.service }}--*
           merge-multiple: true
       - name: Create + push the multi-arch manifest list
         id: manifest

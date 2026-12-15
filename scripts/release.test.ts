@@ -315,6 +315,52 @@ test('[L7:V05] images.yml probes every pushed digest before exporting it, long b
   )
 })
 
+test("each service's publish job downloads only its own digest artifacts (platform/v0.1.0 admin)", () => {
+  // download-artifact's `pattern` is a glob over artifact names. `digest-admin-*`
+  // also matched `digest-admin-api-amd64`, merge-multiple overwrote admin's
+  // amd64.txt with admin-api's digest, and admin's manifest failed "not found".
+  const all = /ALL='(\[[^']*\])'/.exec(read('.github/workflows/images.yml'))
+  assert.ok(all, 'images.yml no longer declares ALL=[…] (parser guard)')
+  const services = JSON.parse(all[1]!) as string[]
+  const archs = ['amd64', 'arm64']
+  const upload = images.jobs['build']!.steps.find((s) => /upload-artifact/.test(s.uses ?? ''))
+  const download = images.jobs['publish']!.steps.find((s) => /download-artifact/.test(s.uses ?? ''))
+  const nameTemplate = String(upload?.with?.['name'] ?? '')
+  const patternTemplate = String(download?.with?.['pattern'] ?? '')
+  assert.match(
+    nameTemplate,
+    /\$\{\{ matrix\.service \}\}.*\$\{\{ matrix\.platform\.arch \}\}/,
+    'parser guard',
+  )
+  assert.match(patternTemplate, /\$\{\{ matrix\.service \}\}/, 'parser guard')
+  const fill = (t: string, service: string, arch = '') =>
+    t.replace('${{ matrix.service }}', service).replace('${{ matrix.platform.arch }}', arch)
+  const names = services.flatMap((s) =>
+    archs.map((a) => ({ service: s, name: fill(nameTemplate, s, a) })),
+  )
+  // minimatch semantics for these names: `*` and `?` never cross `/`; no braces or classes used.
+  const globToRegExp = (g: string) =>
+    new RegExp(
+      '^' +
+        g
+          .split('')
+          .map((c) =>
+            c === '*' ? '[^/]*' : c === '?' ? '[^/]' : c.replace(/[.+^${}()|[\]\\]/g, '\\$&'),
+          )
+          .join('') +
+        '$',
+    )
+  for (const service of services) {
+    const re = globToRegExp(fill(patternTemplate, service))
+    const matched = names.filter((n) => re.test(n.name))
+    assert.deepEqual(
+      matched.map((n) => n.service),
+      archs.map(() => service),
+      `publish (${service}) pattern ${re} downloads ${matched.map((n) => n.name).join(', ')}`,
+    )
+  }
+})
+
 test('no workflow builds a development-profile image (D-E)', () => {
   // Every workflow, not a list that a new one is missing from (review m91).
   const workflows = readdirSync(join(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f))
