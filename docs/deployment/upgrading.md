@@ -104,17 +104,28 @@ Compose merges it automatically on a plain `docker compose up -d`, so
 no `-f` flags are required. Inspect the merged result with
 `docker compose config`.
 
-## Step 4 — Rebuild + restart
+## Step 4 — Pull the new images + restart
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+The new `docker-compose.yml` names the new release's published images
+(`ghcr.io/open-steward/<service>:<version>`), so this downloads them and
+recreates only the containers whose image changed. They carry their
+release's `GIT_SHA` and `BUILD_TIME`, which `/version` reports. If you
+pin `OPENSTEWARD_VERSION` in `.env`, raise it to the new version first,
+or the pull fetches the old images again.
+
+Building from the checkout instead (unreleased code, local changes)?
+Export the build stamps first, or `/version` reports `"dev"` for both:
 
 ```sh
 export GIT_SHA=$(git rev-parse --short HEAD)
 export BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 docker compose up -d --build
 ```
-
-Setting `GIT_SHA` + `BUILD_TIME` here is how those values reach
-`/version` at runtime. Skip them in dev — `/version` will report
-`"dev"` for both fields, which is fine.
 
 Tail logs for the first 30 seconds:
 
@@ -191,8 +202,15 @@ git reset --hard <previous-tag>
 # From helper-container archives, reverse the docker run line:
 #   docker run --rm -v opensteward_<vol>:/data -v "$(pwd)/backups:/backup" \
 #     alpine sh -c 'rm -rf /data/* && tar -xzf /backup/<file>.tar.gz -C /data'
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+The checked-out `docker-compose.yml` names the previous release's images,
+so the pull fetches those. A release from before compose named the
+published images (v0.1.0 and earlier) has nothing to pull: start it with
+`docker compose up -d --build`. If you pin `OPENSTEWARD_VERSION` in
+`.env`, set it back to the previous version too.
 
 Forward-only schema migrations mean rolling back a binary that
 applied a new migration **requires** restoring the volume from the

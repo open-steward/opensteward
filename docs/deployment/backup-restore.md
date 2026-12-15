@@ -84,7 +84,7 @@ Linux host with a native docker daemon.
 
 ## When to run `pnpm backup`
 
-- **Before any upgrade.** Always. `git pull && docker compose up -d --build`
+- **Before any upgrade.** Always. `git pull && docker compose pull && docker compose up -d`
   can run forward-only migrations that change the on-disk schema. If
   anything goes wrong (botched migration, env-var drift, a bug only this
   release introduces), the only way back is a backup.
@@ -102,8 +102,10 @@ Linux host with a native docker daemon.
   back up.
 - **Downgrade attempt.** A new release exposes a bug your operators
   can't tolerate. Take a fresh backup of the broken state (for forensics),
-  `git checkout <prev tag>`, restore the pre-upgrade backup, `docker
-  compose up -d --build`.
+  `git checkout <prev tag>`, restore the pre-upgrade backup, then
+  `docker compose pull && docker compose up -d` (a tag from before compose
+  named the published images, v0.1.0 and earlier, needs `docker compose up
+  -d --build` instead). See [upgrading.md](./upgrading.md#rollback).
 - **Migrating between hosts.** Backup on the old host, copy the tarball,
   restore on the new host. Manifest records the source git SHA so you
   know exactly which release the data was paired with.

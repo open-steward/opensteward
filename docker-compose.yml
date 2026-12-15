@@ -9,11 +9,21 @@
 # Editing this file directly works, but `git pull` will conflict every
 # time we ship a new release. `pnpm doctor` warns when it sees uncommitted
 # edits on this file with no override present.
+#
+# Images: the five OpenSteward services run the published, signed release
+# images (ghcr.io/open-steward/<service>), so `docker compose pull` then
+# `docker compose up -d` needs no build. OPENSTEWARD_VERSION picks the
+# release; its default below is the version this checkout belongs to
+# (the repo's VERSION file; release.test.ts keeps them equal). Each
+# service keeps its `build:` section: `docker compose up --build` builds
+# from this checkout instead and tags the result with the same name
+# locally, which is how contributors and CI test unreleased code.
 
 services:
   # ── Auxiliary Apps ─────────────────────────────────────────────────────────
 
   admin:
+    image: ghcr.io/open-steward/admin:${OPENSTEWARD_VERSION:-0.1.0}
     build:
       context: .
       dockerfile: Dockerfile
@@ -83,6 +93,7 @@ services:
       retries: 3
 
   admin-api:
+    image: ghcr.io/open-steward/admin-api:${OPENSTEWARD_VERSION:-0.1.0}
     build:
       context: .
       dockerfile: Dockerfile
@@ -192,6 +203,7 @@ services:
     restart: unless-stopped
 
   docs-server:
+    image: ghcr.io/open-steward/docs-server:${OPENSTEWARD_VERSION:-0.1.0}
     build:
       context: .
       dockerfile: Dockerfile
@@ -247,6 +259,7 @@ services:
       retries: 3
 
   webhook-gateway:
+    image: ghcr.io/open-steward/webhook-gateway:${OPENSTEWARD_VERSION:-0.1.0}
     build:
       context: .
       dockerfile: Dockerfile
@@ -287,6 +300,7 @@ services:
   # logistics).
 
   integration-server:
+    image: ghcr.io/open-steward/integration-server:${OPENSTEWARD_VERSION:-0.1.0}
     build:
       context: .
       dockerfile: Dockerfile
@@ -565,6 +579,8 @@ services:
   # registers the dashboards with admin-api. Re-run after upgrades:
   #   docker compose ... --profile analytics run --rm superset-bootstrap
   superset-bootstrap:
+    # The admin-api image, running its bootstrap script.
+    image: ghcr.io/open-steward/admin-api:${OPENSTEWARD_VERSION:-0.1.0}
     build:
       context: .
       dockerfile: Dockerfile

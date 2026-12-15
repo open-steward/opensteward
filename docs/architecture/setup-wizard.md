@@ -247,7 +247,7 @@ journey
     Clone repo: 5: Operator
     Copy config.example.yml files: 4: Operator
     Generate SESSION/JWT/STORE secrets: 3: Operator
-    docker compose up --build: 4: Operator, Docker
+    docker compose pull + up -d: 4: Operator, Docker
     All 5 services healthy: 5: Docker
   section 2. First-run authentication
     Visit the admin URL: 5: Operator

@@ -139,12 +139,21 @@ done
 #    and names the offending variable. Generate every value in one shot:
 ./scripts/generate-secrets.sh > .env && chmod 600 .env
 
-# 4. Start everything
-docker compose up --build
+# 4. Download the release images and start everything. Nothing is built.
+docker compose pull
+docker compose up -d
 
 # Production: layer the container-hardening overlay on top:
 #   docker compose -f docker-compose.yml -f docker-compose.hardening.yml up -d
 ```
+
+The five services run the published, signed images
+`ghcr.io/open-steward/<service>:<version>`, multi-arch for amd64 and arm64. The version
+defaults to the latest release (the repository's `VERSION` file). Set
+`OPENSTEWARD_VERSION` in `.env` to pin another one. To run unreleased code from `main` or
+your own changes instead, build the images from the checkout with
+`docker compose up -d --build`. To verify an image's signature, see
+[deploy/helm/opensteward/README.md](./deploy/helm/opensteward/README.md#verify-the-install).
 
 All services start with health checks and dependency ordering. Once healthy:
 

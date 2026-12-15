@@ -19,6 +19,7 @@ import {
   assertNoUntrackedFiles,
   LICENSE_GATED_SCOPES,
   LICENSE_GATE_COMMANDS,
+  setComposeImageVersion,
 } from './release.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -359,6 +360,62 @@ test("each service's publish job downloads only its own digest artifacts (platfo
       `publish (${service}) pattern ${re} downloads ${matched.map((n) => n.name).join(', ')}`,
     )
   }
+})
+
+test('docker-compose.yml runs the published image of every service images.yml publishes, at VERSION', () => {
+  // `docker compose pull && up -d` must fetch the release images, not build:
+  // each published service names ghcr.io/open-steward/<APP> at the version
+  // this checkout belongs to, and keeps `build:` for `up --build`.
+  const all = /ALL='(\[[^']*\])'/.exec(read('.github/workflows/images.yml'))
+  assert.ok(all, 'images.yml no longer declares ALL=[…] (parser guard)')
+  const published = (JSON.parse(all[1]!) as string[]).sort()
+  const version = read('VERSION').trim()
+  const compose = load(read('docker-compose.yml')) as {
+    services: Record<string, { image?: string; build?: { args?: Record<string, string> } }>
+  }
+  const built = Object.entries(compose.services)
+    .filter(([, svc]) => published.includes(svc.build?.args?.['APP'] ?? ''))
+    .map(([name, svc]) => ({ name, app: svc.build!.args!['APP']!, image: svc.image }))
+  assert.deepEqual(
+    [...new Set(built.map((b) => b.app))].sort(),
+    published,
+    'every published service is in compose, built from its APP',
+  )
+  for (const b of built) {
+    assert.equal(
+      b.image,
+      `ghcr.io/open-steward/${b.app}:\${OPENSTEWARD_VERSION:-${version}}`,
+      `compose service ${b.name}`,
+    )
+  }
+})
+
+test('a platform release moves the compose image default, and only the OpenSteward images', () => {
+  const before = [
+    '    image: ghcr.io/open-steward/admin:${OPENSTEWARD_VERSION:-0.1.0}',
+    '    image: ghcr.io/open-steward/integration-server:${OPENSTEWARD_VERSION:-0.1.0}',
+    '    image: caddy:2.11.4-alpine',
+    '    image: opensteward-superset:6.1.0',
+  ].join('\n')
+  assert.equal(
+    setComposeImageVersion(before, '0.2.0'),
+    [
+      '    image: ghcr.io/open-steward/admin:${OPENSTEWARD_VERSION:-0.2.0}',
+      '    image: ghcr.io/open-steward/integration-server:${OPENSTEWARD_VERSION:-0.2.0}',
+      '    image: caddy:2.11.4-alpine',
+      '    image: opensteward-superset:6.1.0',
+    ].join('\n'),
+  )
+  // The real file: every published-image line moves.
+  const real = read('docker-compose.yml')
+  const moved = setComposeImageVersion(real, '9.9.9')
+  assert.equal((moved.match(/\$\{OPENSTEWARD_VERSION:-9\.9\.9\}/g) ?? []).length, 6)
+  // main() calls it for the platform scope, next to the VERSION write.
+  const src = read('scripts/release.ts')
+  const platformBlock = /if \(isPlatform\) \{([\s\S]*?)\n {2}\} else \{/.exec(src)
+  assert.ok(platformBlock, 'parser guard: the isPlatform write block')
+  assert.match(platformBlock[1]!, /writeFileSync\(versionPath/)
+  assert.match(platformBlock[1]!, /setComposeImageVersion\(/)
 })
 
 test('no workflow builds a development-profile image (D-E)', () => {
