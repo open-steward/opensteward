@@ -145,8 +145,8 @@ In the Helm delivery option's **version** form:
 
 - **Version title / number** — match the platform release (`vX.Y.Z`), the same
   value as `Chart.appVersion` / `VERSION`.
-- **Helm chart version** — `Chart.yaml` `version` (the chart SemVer, distinct
-  from `appVersion`).
+- **Helm chart version** — `Chart.yaml` `version`. Every platform release sets
+  it to the same value as `appVersion`.
 - **Supported architectures** — declare **amd64 (x86_64) and arm64**; the images
   are multi-arch manifest lists built on native runners.
 - **Kubernetes / EKS compatibility** — `Chart.yaml` `kubeVersion` is

@@ -212,14 +212,19 @@ Beyond `docker compose`, OpenSteward installs into any Kubernetes cluster — yo
 **SQLite** for a single-node trial or **external Postgres** for HA, switched by one value.
 
 ```bash
-# Trial — SQLite, secrets generated on first boot, one command.
-helm install os deploy/helm/opensteward \
+# Trial — SQLite, secrets generated on first boot, one command, no checkout.
+helm install os oci://ghcr.io/open-steward/charts/opensteward \
   --set database.mode=sqlite --set secrets.source=generate
 
-# Production HA — external Postgres + your cloud's secret store, via a per-cloud overlay.
-helm install os deploy/helm/opensteward \
+# Production HA — external Postgres + your cloud's secret store, via a per-cloud
+# overlay from this repository. Pin the release with --version.
+helm install os oci://ghcr.io/open-steward/charts/opensteward --version 0.1.0 \
   -f deploy/helm/overlays/aws-values.yaml -f my-values.yaml
 ```
+
+Each platform release publishes the chart, signed, to
+`oci://ghcr.io/open-steward/charts/opensteward` at the release's version. A checkout's
+`deploy/helm/opensteward` works in its place.
 
 | | what you get |
 |---|---|

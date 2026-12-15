@@ -1,0 +1,133 @@
+name: chart
+
+# Publishes the Helm chart to GHCR as an OCI artifact, so a cluster can install
+# it without a checkout:
+#
+#   helm install os oci://ghcr.io/open-steward/charts/opensteward --version X.Y.Z
+#
+# Trigger:
+#   - the images workflow finished successfully for a `platform/vX.Y.Z` tag push:
+#     the chart goes out only once all five images it deploys are published
+#   - workflow_dispatch with a tag: publish the chart of a release that already
+#     exists (the chart files come from that tag, not from main)
+#
+# The chart's `version` and `appVersion` must both equal the tag's version
+# (release.ts bumps them with VERSION; release.test.ts keeps them equal). A
+# version already in the registry is skipped, never overwritten: a published
+# chart is immutable. The pushed chart is signed keyless with cosign, like the
+# images.
+on:
+  workflow_run:
+    workflows: [images]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish the chart from, e.g. platform/v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: package + push + sign the chart
+    # Only a successful images run started by a platform tag push, or a manual run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'platform/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # push to GHCR
+      id-token: write # cosign keyless (Sigstore OIDC)
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_branch }}
+      CHART_REPO: ghcr.io/open-steward/charts
+    steps:
+      - name: Resolve the release version
+        id: version
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^platform/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::'$TAG' is not a platform/vX.Y.Z tag"
+            exit 1
+          fi
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: azure/setup-helm@v5
+        with:
+          version: v3.16.3
+      - name: Chart version and appVersion match the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          chart=deploy/helm/opensteward/Chart.yaml
+          v="$(helm show chart deploy/helm/opensteward | awk '/^version:/{print $2}')"
+          app="$(helm show chart deploy/helm/opensteward | awk '/^appVersion:/{print $2}' | tr -d '"')"
+          if [ "$v" != "$VERSION" ] || [ "$app" != "$VERSION" ]; then
+            echo "::error::$chart has version '$v' and appVersion '$app'; the tag is $VERSION"
+            exit 1
+          fi
+      - name: Log in to GHCR (cosign)
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to GHCR (helm)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | helm registry login ghcr.io --username "$ACTOR" --password-stdin
+      - name: Package + push (skipped if this version is already published)
+        id: push
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if helm show chart "oci://${CHART_REPO}/opensteward" --version "$VERSION" >/dev/null 2>&1; then
+            echo "::notice::opensteward chart $VERSION is already published; not overwriting it"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p /tmp/chart
+          helm package deploy/helm/opensteward --destination /tmp/chart
+          out="$(helm push "/tmp/chart/opensteward-${VERSION}.tgz" "oci://${CHART_REPO}" 2>&1)"
+          echo "$out"
+          digest="$(awk '/^Digest:/{print $2}' <<<"$out")"
+          if [ -z "$digest" ]; then
+            echo "::error::helm push printed no digest"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      - name: Install cosign
+        if: steps.push.outputs.pushed == 'true'
+        uses: sigstore/cosign-installer@v3
+      - name: Sign the chart (keyless)
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "${CHART_REPO}/opensteward@${DIGEST}"
+      - name: Summary
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "## Published chart opensteward ${VERSION}"
+            echo '```'
+            echo "helm install os oci://${CHART_REPO}/opensteward --version ${VERSION}"
+            echo "cosign verify ${CHART_REPO}/opensteward@${DIGEST} \\"
+            echo "  --certificate-identity-regexp 'https://github.com/open-steward/.*' \\"
+            echo "  --certificate-oidc-issuer https://token.actions.githubusercontent.com"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
