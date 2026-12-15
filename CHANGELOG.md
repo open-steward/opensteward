@@ -11,6 +11,6 @@ release notes use the unscoped section headers below; the changelog
 gate in `scripts/release.ts` matches on a `## [v<semver>]` header
 when tagging a new monorepo-wide release.
 
-## [v0.1.0] — Unreleased
+## [v0.1.0] — 2026-12-15
 
 Initial public release.
