@@ -19,13 +19,39 @@ admin (UI)  docs-server  webhook-gateway  integration-server   ← exposable
 - Pull access to `ghcr.io/open-steward/*` (set `image.pullSecrets` for private
   pulls).
 
+## Getting the chart
+
+Every platform release publishes the chart to GHCR as an OCI artifact, signed
+with cosign like the images. Its version equals the release version, and it
+deploys that release's images. No checkout needed:
+
+```bash
+helm show chart oci://ghcr.io/open-steward/charts/opensteward           # latest release
+helm install os oci://ghcr.io/open-steward/charts/opensteward --version 0.1.0 …
+```
+
+Leave out `--version` to get the latest release. Pin it for anything you
+upgrade deliberately. The examples below install from the registry. From a
+checkout, use the path `deploy/helm/opensteward` in place of the `oci://`
+reference; that is also how you run unreleased chart changes from `main`. The
+per-cloud overlays (`deploy/helm/overlays/`) are files in the repository, so
+fetch or check them out to pass them with `-f`.
+
+Verify the chart's signature before installing:
+
+```bash
+cosign verify ghcr.io/open-steward/charts/opensteward:<version> \
+  --certificate-identity-regexp 'https://github.com/open-steward/.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 ## Quick start — trial (SQLite, in-chart secrets)
 
 SQLite mode gives each stateful service its own RWO PVC and pins it to a single
 replica (one SQLite writer). Good for evaluation, **not HA**.
 
 ```bash
-helm install os deploy/helm/opensteward \
+helm install os oci://ghcr.io/open-steward/charts/opensteward \
   --set database.mode=sqlite \
   --set secrets.source=plain \
   --set secrets.plain.jwtSecret="$(openssl rand -base64 32)" \
@@ -52,7 +78,7 @@ kubectl create secret generic opensteward-secrets \
   --from-literal=JWT_SECRET=...   --from-literal=SESSION_SECRET=... \
   --from-literal=STORE_SECRET=... --from-literal=ADMIN_SECRET=...
 
-helm install os deploy/helm/opensteward \
+helm install os oci://ghcr.io/open-steward/charts/opensteward --version 0.1.0 \
   --set database.mode=postgres \
   --set database.external.existingSecret=opensteward-db \
   --set secrets.source=existingSecret \

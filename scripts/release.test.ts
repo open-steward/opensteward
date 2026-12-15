@@ -20,6 +20,9 @@ import {
   LICENSE_GATED_SCOPES,
   LICENSE_GATE_COMMANDS,
   setComposeImageVersion,
+  setChartVersion,
+  setChartDocVersion,
+  CHART_DOC_FILES,
 } from './release.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -416,6 +419,109 @@ test('a platform release moves the compose image default, and only the OpenStewa
   assert.ok(platformBlock, 'parser guard: the isPlatform write block')
   assert.match(platformBlock[1]!, /writeFileSync\(versionPath/)
   assert.match(platformBlock[1]!, /setComposeImageVersion\(/)
+})
+
+test('the Helm chart version and appVersion both equal VERSION', () => {
+  // The chart workflow publishes oci://ghcr.io/open-steward/charts/opensteward
+  // at `version` and refuses a tag whose chart disagrees; appVersion is the
+  // image tag the chart deploys. Both move with VERSION on a platform release.
+  const version = read('VERSION').trim()
+  const chart = load(read('deploy/helm/opensteward/Chart.yaml')) as {
+    version?: unknown
+    appVersion?: unknown
+  }
+  assert.equal(chart.version, version, 'Chart.yaml version')
+  assert.equal(chart.appVersion, version, 'Chart.yaml appVersion')
+})
+
+test('a platform release moves the chart version and appVersion, and nothing else', () => {
+  const before = [
+    'apiVersion: v2',
+    'name: opensteward',
+    'version: 0.1.0',
+    'appVersion: "0.1.0"',
+    'kubeVersion: ">=1.25.0-0"',
+    'dependencies:',
+    '  - name: superset',
+    '    version: 0.22.7',
+  ].join('\n')
+  assert.equal(
+    setChartVersion(before, '0.2.0'),
+    before.replace('version: 0.1.0', 'version: 0.2.0').replace('"0.1.0"', '"0.2.0"'),
+  )
+  // The real file: both fields move; the Superset dependency pin does not.
+  const moved = load(setChartVersion(read('deploy/helm/opensteward/Chart.yaml'), '9.9.9')) as {
+    version: string
+    appVersion: string
+    dependencies: { version: string }[]
+  }
+  assert.equal(moved.version, '9.9.9')
+  assert.equal(moved.appVersion, '9.9.9')
+  assert.equal(moved.dependencies[0]!.version, '0.22.7')
+  // main() calls it for the platform scope.
+  const src = read('scripts/release.ts')
+  const platformBlock = /if \(isPlatform\) \{([\s\S]*?)\n {2}\} else \{/.exec(src)
+  assert.ok(platformBlock, 'parser guard: the isPlatform write block')
+  assert.match(platformBlock[1]!, /setChartVersion\(/)
+})
+
+test('docs pin the chart at VERSION, and a platform release moves every pin', () => {
+  const version = read('VERSION').trim()
+  const pin = /oci:\/\/ghcr\.io\/open-steward\/charts\/opensteward --version (\S+)/g
+  const docs = execFileSync('git', ['ls-files', '*.md'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  const pinned = docs.filter((f) => read(f).includes('charts/opensteward --version'))
+  // Every doc that pins the chart is one release.ts rewrites, so no pin is left behind.
+  assert.deepEqual(pinned.sort(), [...CHART_DOC_FILES].sort())
+  for (const f of pinned) {
+    const versions = [...read(f).matchAll(pin)].map((m) => m[1])
+    assert.ok(versions.length > 0, `${f}: parser guard`)
+    assert.deepEqual(
+      versions,
+      versions.map(() => version),
+      `${f} pins the chart at VERSION`,
+    )
+    const moved = setChartDocVersion(read(f), '9.9.9')
+    assert.deepEqual(
+      [...moved.matchAll(pin)].map((m) => m[1]),
+      versions.map(() => '9.9.9'),
+      `${f}: the bump moves every pin`,
+    )
+  }
+  const src = read('scripts/release.ts')
+  const platformBlock = /if \(isPlatform\) \{([\s\S]*?)\n {2}\} else \{/.exec(src)
+  assert.ok(platformBlock, 'parser guard: the isPlatform write block')
+  assert.match(platformBlock[1]!, /for \(const doc of CHART_DOC_FILES\)[\s\S]*setChartDocVersion\(/)
+})
+
+test('the chart workflow publishes only after a platform release has published its images', () => {
+  const wf = load(read('.github/workflows/chart.yml')) as {
+    on: { workflow_run?: { workflows: string[]; types: string[] } }
+    jobs: Record<string, { if?: string; steps: { name?: string; run?: string; uses?: string }[] }>
+  }
+  // Chained on images.yml by its workflow name, completed runs only.
+  const imagesName = (load(read('.github/workflows/images.yml')) as { name: string }).name
+  assert.deepEqual(wf.on.workflow_run, { workflows: [imagesName], types: ['completed'] })
+  const job = wf.jobs['publish']!
+  const cond = (job.if ?? '').replace(/\s+/g, ' ')
+  assert.match(cond, /github\.event\.workflow_run\.conclusion == 'success'/)
+  assert.match(cond, /github\.event\.workflow_run\.event == 'push'/)
+  assert.match(cond, /startsWith\(github\.event\.workflow_run\.head_branch, 'platform\/v'\)/)
+  const run = job.steps.map((s) => s.run ?? '').join('\n')
+  // Chart files come from the release tag, and must match its version.
+  assert.ok(
+    job.steps.some(
+      (s) => s.uses?.startsWith('actions/checkout@') && /refs\/tags\//.test(JSON.stringify(s)),
+    ),
+    'checks out the release tag',
+  )
+  assert.match(run, /\^platform\/v\(\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\)\$/)
+  assert.match(run, /\[ "\$v" != "\$VERSION" \] \|\| \[ "\$app" != "\$VERSION" \]/)
+  // A published version is never overwritten, and a pushed chart is signed.
+  assert.match(run, /helm show chart "oci:\/\/\$\{CHART_REPO\}\/opensteward" --version "\$VERSION"/)
+  assert.match(run, /helm push /)
+  assert.match(run, /cosign sign --yes "\$\{CHART_REPO\}\/opensteward@\$\{DIGEST\}"/)
 })
 
 test('no workflow builds a development-profile image (D-E)', () => {

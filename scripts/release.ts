@@ -131,6 +131,29 @@ export function setComposeImageVersion(compose: string, version: string): string
   )
 }
 
+/**
+ * The Helm chart's `version` and `appVersion` both track the platform version:
+ * appVersion is the image tag the chart deploys, and `version` is the tag the
+ * chart workflow publishes it under (oci://ghcr.io/open-steward/charts), which
+ * must be new on every release. A platform release moves both with VERSION.
+ */
+export function setChartVersion(chart: string, version: string): string {
+  return chart
+    .replace(/^version: .*$/m, `version: ${version}`)
+    .replace(/^appVersion: .*$/m, `appVersion: "${version}"`)
+}
+
+/** Docs whose install commands pin the chart release; a platform release moves them. */
+export const CHART_DOC_FILES = ['README.md', 'deploy/helm/opensteward/README.md'] as const
+
+/** Moves every `oci://ghcr.io/open-steward/charts/opensteward --version X.Y.Z` pin. */
+export function setChartDocVersion(doc: string, version: string): string {
+  return doc.replace(
+    /(oci:\/\/ghcr\.io\/open-steward\/charts\/opensteward --version )\d+\.\d+\.\d+/g,
+    `$1${version}`,
+  )
+}
+
 const BUMP_TYPES = ['major', 'minor', 'patch'] as const
 type BumpType = (typeof BUMP_TYPES)[number]
 
@@ -257,6 +280,16 @@ function main() {
       setComposeImageVersion(readFileSync(composePath, 'utf8'), newVersion),
     )
     console.log(`✓ Updated docker-compose.yml image default → ${newVersion}`)
+    const chartPath = resolve('deploy/helm/opensteward/Chart.yaml')
+    writeFileSync(chartPath, setChartVersion(readFileSync(chartPath, 'utf8'), newVersion))
+    console.log(`✓ Updated deploy/helm/opensteward/Chart.yaml version + appVersion → ${newVersion}`)
+    for (const doc of CHART_DOC_FILES) {
+      const docPath = resolve(doc)
+      writeFileSync(docPath, setChartDocVersion(readFileSync(docPath, 'utf8'), newVersion))
+    }
+    console.log(
+      `✓ Updated the chart --version pins in ${CHART_DOC_FILES.join(', ')} → ${newVersion}`,
+    )
   } else {
     const pkgJson = JSON.parse(readFileSync(versionPath, 'utf8'))
     pkgJson.version = newVersion

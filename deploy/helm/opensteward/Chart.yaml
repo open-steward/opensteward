@@ -8,11 +8,13 @@ type: application
 # Source-available: Elastic-2.0 plus an Additional Use Grant. See the repo LICENSE.
 annotations:
   licenses: Elastic-2.0
-# Chart version — bump on chart changes.
+# Both versions track the repo VERSION file and the `platform/vX.Y.Z` tag.
+# `pnpm release platform <bump>` moves them together, and release.test.ts keeps
+# them equal to VERSION. `version` is the tag the chart workflow publishes the
+# chart under (oci://ghcr.io/open-steward/charts/opensteward); chart changes
+# ship with the next platform release. `appVersion` is the image tag the
+# chart deploys (image.tag defaults to it).
 version: 0.1.0
-# Platform image version. Matches the repo VERSION file and the
-# `platform/vX.Y.Z` tag that publishes the five images; image.tag defaults to
-# this. Bump together with a coordinated image release.
 appVersion: "0.1.0"
 kubeVersion: ">=1.25.0-0"
 keywords:
