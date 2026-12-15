@@ -33,10 +33,12 @@ database alone unless your overlay moves it too.
 
 ## Switching the compose stack
 
-Build the images from a checkout that has `db-copy` first — the script builds
-nothing. On a small Docker VM build one image at a time
-(`COMPOSE_PARALLEL_LIMIT=1`, then `docker compose … build admin-api`, then
-`… build integration-server`). Then rehearse, then switch:
+The script builds nothing: the images must already contain `db-copy`. The
+published release images do (v0.1.0 on), so `docker compose pull` is enough.
+Running images you build from a checkout instead? Build them first; on a small
+Docker VM one at a time (`COMPOSE_PARALLEL_LIMIT=1`, then `docker compose …
+build admin-api`, then `… build integration-server`). Then rehearse, then
+switch:
 
 ```bash
 scripts/switch-db.sh postgres --copy --dry-run   # print every command, run none

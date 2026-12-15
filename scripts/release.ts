@@ -118,6 +118,19 @@ export function assertNoUntrackedFiles(
   io.exit(1)
 }
 
+/**
+ * docker-compose.yml runs the published images at
+ * `${OPENSTEWARD_VERSION:-<version>}`. A platform release moves that default
+ * along with VERSION, so a checkout of the release tag pulls the images that
+ * tag built. Other images (caddy, redis, …) are left alone.
+ */
+export function setComposeImageVersion(compose: string, version: string): string {
+  return compose.replace(
+    /(image: ghcr\.io\/open-steward\/[a-z-]+:\$\{OPENSTEWARD_VERSION:-)[^}]+(\})/g,
+    `$1${version}$2`,
+  )
+}
+
 const BUMP_TYPES = ['major', 'minor', 'patch'] as const
 type BumpType = (typeof BUMP_TYPES)[number]
 
@@ -238,6 +251,12 @@ function main() {
   if (isPlatform) {
     writeFileSync(versionPath, newVersion + '\n')
     console.log(`✓ Updated VERSION → ${newVersion}`)
+    const composePath = resolve('docker-compose.yml')
+    writeFileSync(
+      composePath,
+      setComposeImageVersion(readFileSync(composePath, 'utf8'), newVersion),
+    )
+    console.log(`✓ Updated docker-compose.yml image default → ${newVersion}`)
   } else {
     const pkgJson = JSON.parse(readFileSync(versionPath, 'utf8'))
     pkgJson.version = newVersion

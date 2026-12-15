@@ -106,10 +106,14 @@ services:
   # org.opensteward.build-profile=development, and it logs "this build trusts
   # development license keys" at startup. Never run one in production. The
   # release workflow never builds one, and its in-image probe rejects any image
-  # that carries dev keys.
+  # that carries dev keys. Give a development build its own image name (the
+  # `image:` line below): the base file names the published release image, and
+  # a dev-key build must never carry that name, even only on your machine.
+  # Build it with `docker compose up -d --build integration-server`.
   # integration-server:
   #   volumes:
   #     - /srv/opensteward/license:/etc/opensteward/license:ro
+  #   image: opensteward-dev/integration-server:local
   #   build:
   #     args:
   #       OPENSTEWARD_BUILD_PROFILE: development
