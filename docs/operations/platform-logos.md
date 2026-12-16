@@ -130,10 +130,14 @@ BRANDFETCH_CLIENT_ID=your-client-id
 The client ID is not a secret — Brandfetch designed it to be embedded in
 public `<img>` tags — so it is safe in a compose file or a ConfigMap.
 
-Logos are requested as
-`https://cdn.brandfetch.io/<domain>/fallback/404/icon?c=<clientId>`, where
-`<domain>` comes from each platform's `website` in the catalog.
+The platform catalog requests logos as
+`https://cdn.brandfetch.io/<domain>/w/56/h/56/fallback/404/icon?c=<clientId>`,
+where `<domain>` comes from each platform's `website` in the catalog. The
+admin's tables and dashboard use the same URL without the `w/56/h/56` segment.
 
+- `w/56/h/56` asks for twice the catalog's 28px logo box, which keeps it sharp
+  on high-density screens. Without it Brandfetch sends the size it stores,
+  400px and up, for every card.
 - `icon` is Brandfetch's square mark. Their `logo` is the wide wordmark,
   which shrinks to a thin strip in a tile.
 - `fallback/404` makes Brandfetch answer 404 for a domain it has no icon

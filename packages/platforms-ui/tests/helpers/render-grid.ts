@@ -39,8 +39,11 @@ interface StubElement {
 function stubElement() {
   const attrs = new Map<string, string>()
   const children: StubElement[] = []
+  const listeners: Record<string, Array<() => void>> = {}
   return {
     children,
+    listeners,
+    value: '',
     innerHTML: '',
     textContent: '',
     hidden: false,
@@ -60,7 +63,14 @@ function stubElement() {
       attrs.delete(k)
     },
     classList: { add() {}, remove() {}, contains: () => false },
-    addEventListener() {},
+    addEventListener(type: string, fn: () => void) {
+      ;(listeners[type] ??= []).push(fn)
+    },
+    // The "Show more" button appends the next page of cards.
+    insertAdjacentHTML(position: string, html: string) {
+      if (position !== 'beforeend') throw new Error(`insertAdjacentHTML(${position}) is not stubbed`)
+      this.innerHTML += html
+    },
     appendChild(child: StubElement) {
       children.push(child)
     },
@@ -93,6 +103,7 @@ export async function renderGrid(
     grid,
     empty: stubElement(),
     count: stubElement(),
+    more: stubElement(),
     q: stubElement(),
     'vertical-filters': stubElement(),
     'status-filters': stubElement(),
@@ -146,6 +157,14 @@ export interface RenderedPage {
   statusLabels(): string[]
   /** Clicks the status pill whose `data-status` is `status`. */
   clickStatus(status: string): void
+  /** The count line, e.g. `Showing 60 of 1548 platforms`. */
+  count(): string
+  /** The "Show more" button: whether it is hidden, and its text. */
+  more(): { hidden: boolean; text: string }
+  /** Clicks the "Show more" button. */
+  clickMore(): void
+  /** Types `text` into the search box, firing its input event. */
+  search(text: string): void
 }
 
 export async function renderPage(
@@ -157,11 +176,15 @@ export async function renderPage(
   const grid = stubElement()
   const filters = stubElement()
   const statusFilters = stubElement()
+  const countEl = stubElement()
+  const more = stubElement()
+  const q = stubElement()
   const byId: Record<string, unknown> = {
     grid,
     empty: stubElement(),
-    count: stubElement(),
-    q: stubElement(),
+    count: countEl,
+    more,
+    q,
     'vertical-filters': filters,
     'status-filters': statusFilters,
   }
@@ -238,6 +261,16 @@ export async function renderPage(
       const pill = statusFilters.children.find((p) => p.getAttribute('data-status') === status)
       if (!pill?.onclick) throw new Error(`no status pill for ${status}`)
       pill.onclick()
+    },
+    count: () => countEl.textContent,
+    more: () => ({ hidden: more.hidden, text: more.textContent }),
+    clickMore() {
+      if (!more.onclick) throw new Error('the "Show more" button has no click handler')
+      more.onclick()
+    },
+    search(text: string) {
+      q.value = text
+      for (const fn of q.listeners.input ?? []) fn()
     },
   }
 }
