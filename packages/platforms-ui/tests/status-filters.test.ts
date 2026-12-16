@@ -2,7 +2,8 @@
  * The status pills: All, Verified and Unsupported, after the
  * vertical pills. One status at a time, ANDed with the vertical (and the
  * search). Clicking the pressed pill goes back to All, as the vertical pills
- * do. Status has no deep link: it never reads or writes the URL.
+ * do. Its deep link, `#status=<key>`, is in status-deep-link.test.ts; on a
+ * page not opened by one, status never writes the URL.
  *
  * Runs the real client script through `renderPage` in
  * tests/helpers/render-grid.ts.
