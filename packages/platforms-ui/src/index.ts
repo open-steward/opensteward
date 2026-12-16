@@ -435,7 +435,7 @@ function buildClientScript(
         pill.setAttribute('data-status', key)
         pill.setAttribute('aria-pressed', String(key === 'all'))
         pill.textContent = label + ' · ' + n
-        pill.onclick = function () { state.status = (key === 'all' || state.status === key ? null : key); render() }
+        pill.onclick = function () { state.status = (key === 'all' || state.status === key ? null : key); syncStatusHash(); render() }
         statusFilters.appendChild(pill)
       }
       statusPill('all', 'All', data.total)
@@ -468,14 +468,45 @@ function buildClientScript(
         history.replaceState(null, '', state.vertical ? base + '#vertical=' + encodeURIComponent(state.vertical) : base)
       }
       state.vertical = hashVertical() || null
+
+      // Deep link: \`#status=<key>\` opens on that status pill, as \`#vertical=\`
+      // does on a vertical (the website's "which adapters are verified" links
+      // use \`#status=verified\`). The same opt-in rule: until a \`#status=\` hash
+      // has been seen, status clicks never write the address bar, and they
+      // leave a \`#vertical=\` link alone.
+      function hashStatus() {
+        var m = LOC && /^#status=(.*)$/.exec(LOC.hash || '')
+        if (!m) return undefined
+        var s
+        try { s = decodeURIComponent(m[1]) } catch (e) { return null }
+        return STATUSES.some(function (x) { return x.key === s }) ? s : null
+      }
+      var statusLinked = hashStatus() !== undefined
+      function syncStatusHash() {
+        if (!statusLinked || typeof history === 'undefined' || !history.replaceState) return
+        var base = LOC.pathname + LOC.search
+        history.replaceState(null, '', state.status ? base + '#status=' + encodeURIComponent(state.status) : base)
+      }
+      state.status = hashStatus() || null
+
       if (typeof window !== 'undefined' && window.addEventListener) {
         window.addEventListener('hashchange', function () {
           var v = hashVertical()
-          if (v !== undefined) deepLinked = true
-          // Any other hash is some other anchor — leave the filter alone —
+          var s = hashStatus()
+          if (v !== undefined) {
+            deepLinked = true
+            state.vertical = v || null
+          } else if (s !== undefined) {
+            statusLinked = true
+            state.status = s || null
+          // Any other hash is some other anchor — leave the filters alone —
           // except an emptied one on a deep-linked page (Back to bare /platforms).
-          else if (!deepLinked || (LOC.hash && LOC.hash !== '#')) return
-          state.vertical = v || null
+          } else if ((LOC.hash && LOC.hash !== '#') || !(deepLinked || statusLinked)) {
+            return
+          } else {
+            if (deepLinked) state.vertical = null
+            if (statusLinked) state.status = null
+          }
           render()
         })
       }
