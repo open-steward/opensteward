@@ -406,14 +406,16 @@ function buildClientScript(
       filters.classList.add('segmented')
       filters.setAttribute('role', 'tablist')
 
+      // The pills' text (label and count) is written by recount() on every
+      // render(), so the counts follow the other row's choice and the search.
       var allPill = document.createElement('button')
       allPill.type = 'button'
       allPill.className = 'segmented__btn'
       allPill.setAttribute('role', 'tab')
-      allPill.textContent = 'All · ' + data.total
       allPill.setAttribute('aria-pressed', 'true')
       allPill.onclick = function () { state.vertical = null; syncHash(); render() }
       filters.appendChild(allPill)
+      var verticalPills = []
       verticals.forEach(function (v) {
         var pill = document.createElement('button')
         pill.type = 'button'
@@ -421,27 +423,26 @@ function buildClientScript(
         pill.setAttribute('role', 'tab')
         pill.setAttribute('data-vertical', v)
         pill.setAttribute('aria-pressed', 'false')
-        pill.textContent = vLabel(v) + ' · ' + (data.counts[v] || 0)
         pill.onclick = function () { state.vertical = (state.vertical === v ? null : v); syncHash(); render() }
         filters.appendChild(pill)
+        verticalPills.push({ vertical: v, el: pill })
       })
 
       // Plain toggle buttons in a role=group, not tabs: nothing here is a
-      // tab panel. No deep link: the status choice never touches the URL.
-      function statusPill(key, label, n) {
+      // tab panel. The deep link, \`#status=<key>\`, is below.
+      var statusPills = []
+      function statusPill(key, label) {
         var pill = document.createElement('button')
         pill.type = 'button'
         pill.className = 'segmented__btn'
         pill.setAttribute('data-status', key)
         pill.setAttribute('aria-pressed', String(key === 'all'))
-        pill.textContent = label + ' · ' + n
         pill.onclick = function () { state.status = (key === 'all' || state.status === key ? null : key); syncStatusHash(); render() }
         statusFilters.appendChild(pill)
+        statusPills.push({ key: key, label: label, el: pill })
       }
-      statusPill('all', 'All', data.total)
-      STATUSES.forEach(function (s) {
-        statusPill(s.key, s.label, (data.platforms || []).filter(s.test).length)
-      })
+      statusPill('all', 'All')
+      STATUSES.forEach(function (s) { statusPill(s.key, s.label) })
 
       // Deep link: \`#vertical=<slug>\` opens on that vertical's pill (the docs
       // landing page's "Browse <vertical> adapters" links). A hash rather than
@@ -722,15 +723,41 @@ function buildClientScript(
         )
       }
 
-      function matches(p) {
-        if (state.vertical && p.vertical !== state.vertical) return false
-        if (state.status && !STATUSES.some(function (s) { return s.key === state.status && s.test(p) })) return false
+      function inVertical(p) { return !state.vertical || p.vertical === state.vertical }
+      function inStatus(p) { return !state.status || STATUSES.some(function (s) { return s.key === state.status && s.test(p) }) }
+      function inSearch(p) {
         if (!state.q) return true
         var hay = ((p.name || '') + ' ' + (p.slug || '') + ' ' + (p.vertical || '') + ' ' + (p.category || '') + ' ' + (p.country_label || '') + ' ' + (p.auth_label || '') + ' ' + (p.description || '')).toLowerCase()
         return hay.indexOf(state.q) !== -1
       }
+      function matches(p) { return inVertical(p) && inStatus(p) && inSearch(p) }
+
+      // Each pill counts the platforms its click would show: the other row's
+      // choice and the search apply, its own row's choice does not, so a row
+      // reads as its alternatives. A pill that would show nothing reads 0.
+      function recount() {
+        var byVertical = {}
+        var byStatus = {}
+        var verticalAll = 0
+        var statusAll = 0
+        data.platforms.forEach(function (p) {
+          if (!inSearch(p)) return
+          if (inStatus(p)) {
+            verticalAll++
+            byVertical[p.vertical] = (byVertical[p.vertical] || 0) + 1
+          }
+          if (inVertical(p)) {
+            statusAll++
+            STATUSES.forEach(function (s) { if (s.test(p)) byStatus[s.key] = (byStatus[s.key] || 0) + 1 })
+          }
+        })
+        allPill.textContent = 'All · ' + verticalAll
+        verticalPills.forEach(function (x) { x.el.textContent = vLabel(x.vertical) + ' · ' + (byVertical[x.vertical] || 0) })
+        statusPills.forEach(function (x) { x.el.textContent = x.label + ' · ' + (x.key === 'all' ? statusAll : (byStatus[x.key] || 0)) })
+      }
 
       function render() {
+        recount()
         filters.querySelectorAll('[data-vertical]').forEach(function (b) {
           b.setAttribute('aria-pressed', String(b.getAttribute('data-vertical') === state.vertical))
         })

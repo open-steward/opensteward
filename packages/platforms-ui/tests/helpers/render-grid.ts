@@ -149,6 +149,8 @@ export interface RenderedPage {
   hash(): string
   /** Navigates to a new hash and fires `hashchange`, like the address bar. */
   setHash(hash: string): void
+  /** The vertical pills' text, in order, e.g. `['All · 6', 'Accounting · 3']`. */
+  verticalLabels(): string[]
   /** Clicks the pill for `vertical`, or the All pill for `'all'`. */
   click(vertical: string): void
   /** `data-status` of the one pressed status pill (`'all'` for its All). */
@@ -243,6 +245,7 @@ export async function renderPage(
       fakeLocation.hash = hash
       for (const fn of hashListeners) fn()
     },
+    verticalLabels: () => pills.map((p) => p.textContent),
     click(vertical: string) {
       const pill =
         vertical === 'all'
