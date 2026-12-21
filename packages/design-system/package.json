@@ -30,7 +30,7 @@
     "mermaid": "12",
     "svg-pan-zoom": "3.6.2",
     "swagger-ui-dist": "5",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "author": {
