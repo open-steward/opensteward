@@ -27,7 +27,7 @@
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.0.2",
     "lunr": "2.3.9",
-    "mermaid": "12",
+    "mermaid": "13",
     "svg-pan-zoom": "3.6.2",
     "swagger-ui-dist": "5",
     "tsx": "^4.23.15",
